@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What day is it?</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: #0d0008;
+    font-family: 'Lato', sans-serif;
+    overflow-x: hidden;
+    color: #fff;
+  }
+
+  /* ── Particles ── */
+  #particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    animation: drift linear infinite;
+    opacity: 0;
+  }
+  @keyframes drift {
+    0%   { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.7; }
+    90%  { opacity: 0.5; }
+    100% { transform: translateY(-10vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ── Lock Screen ── */
+  #lock-screen {
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .lock-icon {
+    font-size: 3.5rem;
+    margin-bottom: 1.5rem;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
+  .lock-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.6rem, 5vw, 2.8rem);
+    font-weight: 400;
+    color: #f7c9e8;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.02em;
+  }
+
+  .lock-subtitle {
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.45);
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .input-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 320px;
+    margin-bottom: 1rem;
+  }
+  .input-wrap input {
+    width: 100%;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(247,201,232,0.3);
+    border-radius: 50px;
+    padding: 0.85rem 3.5rem 0.85rem 1.5rem;
+    font-family: 'Lato', sans-serif;
+    font-size: 1rem;
+    color: #fff;
+    letter-spacing: 0.15em;
+    outline: none;
+    transition: border-color 0.3s, background 0.3s;
+    text-align: center;
+  }
+  .input-wrap input::placeholder { color: rgba(255,255,255,0.3); letter-spacing: 0.08em; }
+  .input-wrap input:focus { border-color: #f7c9e8; background: rgba(255,255,255,0.11); }
+
+  .toggle-pw {
+    position: absolute;
+    right: 1.1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.4);
+    padding: 0;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .toggle-pw:hover { color: #f7c9e8; }
+
+  .unlock-btn {
+    width: 100%;
+    max-width: 320px;
+    padding: 0.85rem;
+    border-radius: 50px;
+    border: none;
+    background: linear-gradient(135deg, #c9497a, #8a1a5e);
+    color: #fff;
+    font-family: 'Lato', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .unlock-btn:hover { opacity: 0.88; }
+  .unlock-btn:active { transform: scale(0.97); }
+
+  .error-msg {
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    color: #f08080;
+    letter-spacing: 0.05em;
+    opacity: 0;
+    transition: opacity 0.3s;
+    min-height: 1.2em;
+  }
+  .error-msg.show { opacity: 1; }
+
+  /* ── Party Screen ── */
+  #party-screen {
+    display: none;
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 2.5rem 1.5rem 3rem;
+    text-align: center;
+  }
+
+  .party-header {
+    margin-bottom: 2rem;
+  }
+  .party-header .emoji-row {
+    font-size: 2.2rem;
+    margin-bottom: 0.75rem;
+    animation: wiggle 1.5s ease-in-out infinite;
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-4deg); }
+    50%       { transform: rotate(4deg); }
+  }
+  .party-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    font-weight: 700;
+    color: #f7c9e8;
+    line-height: 1.15;
+    margin-bottom: 0.4rem;
+  }
+  .party-header h1 em {
+    font-style: italic;
+    color: #ffd6ec;
+  }
+  .party-header .tagline {
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.45);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 300;
+  }
+
+  /* ── Video Player ── */
+  .video-container {
+    width: 100%;
+    max-width: 720px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(247,201,232,0.2);
+    background: #1a0010;
+    position: relative;
+    box-shadow: 0 0 60px rgba(201,73,122,0.25);
+    margin-bottom: 2rem;
+  }
+
+  #birthday-video {
+    width: 100%;
+    display: block;
+    max-height: 60vh;
+    object-fit: contain;
+    background: #000;
+  }
+
+  /* Upload overlay — shown when no video src yet */
+  #upload-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    background: rgba(13,0,8,0.85);
+    transition: background 0.2s;
+  }
+  #upload-overlay:hover { background: rgba(13,0,8,0.7); }
+  #upload-overlay .upload-icon { font-size: 2.8rem; }
+  #upload-overlay p {
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 0.06em;
+  }
+  #upload-overlay strong { color: #f7c9e8; font-weight: 400; }
+  #file-input { display: none; }
+
+  /* ── Message ── */
+  .message-card {
+    max-width: 560px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(247,201,232,0.15);
+    border-radius: 16px;
+    padding: 1.75rem 2rem;
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1rem, 2.5vw, 1.15rem);
+    font-style: italic;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.8;
+  }
+  .message-card .sign {
+    display: block;
+    margin-top: 1.2rem;
+    font-family: 'Lato', sans-serif;
+    font-style: normal;
+    font-weight: 300;
+    font-size: 0.85rem;
+    color: rgba(247,201,232,0.6);
+    letter-spacing: 0.1em;
+    text-align: right;
+  }
+
+
+
+  /* ── Transition ── */
+  .fade-in { animation: fadeIn 1s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+<audio id="bg-music" loop src="music.mp3"></audio>
+
+<!-- ── LOCK SCREEN ── -->
+<div id="lock-screen">
+  
+  <h1 class="lock-title">Please insert a password</h1>
+  <p class="lock-subtitle">Check social media bio for 2 hints</p>
+
+  <div class="input-wrap">
+    <input type="password" id="pw-input" placeholder="enter password" autocomplete="off" />
+    <button class="toggle-pw" onclick="togglePw()" title="Show/hide">👁</button>
+  </div>
+
+  <button class="unlock-btn" onclick="unlock()">Open</button>
+  <p class="error-msg" id="error-msg"></p>
+
+
+</div>
+
+<!-- ── PARTY SCREEN ── -->
+<div id="party-screen">
+  <div class="party-header fade-in">
+    <div class="emoji-row">🎂🎉🎈</div>
+    <h1>Happy Birthday,<br><em>My Beloved Yayam</em> 🌸</h1>
+    <p class="tagline">with all my love &amp; heart</p>
+  </div>
+
+  <div class="video-container fade-in" style="animation-delay:0.3s">
+    <video id="birthday-video" controls playsinline src="video.mp4"></video>
+  </div>
+
+</div>
+
+<script>
+const PASSWORD = "14May";
+
+const wrongMessages = [
+  "Are you sure that's correct? Try again 💔",
+  "Hmm, macam salah… 🤔",
+  "Nope! Think harder, sayang 😅"
+];
+let wrongCount = 0;
+
+const music = document.getElementById("bg-music");
+music.volume = 0.75;
+music.play().catch(() => {
+  document.addEventListener("click", () => music.play().catch(() => {}), { once: true });
+  document.addEventListener("keydown", () => music.play().catch(() => {}), { once: true });
+});
+
+function togglePw() {
+  const input = document.getElementById("pw-input");
+  input.type = input.type === "password" ? "text" : "password";
+}
+
+document.getElementById("pw-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") unlock();
+});
+
+function unlock() {
+  const val = document.getElementById("pw-input").value.trim();
+  const err = document.getElementById("error-msg");
+  if (val === PASSWORD) {
+    document.getElementById("lock-screen").style.display = "none";
+    const party = document.getElementById("party-screen");
+    party.style.display = "flex";
+    launchConfetti();
+    const music = document.getElementById("bg-music");
+    music.pause();
+    music.currentTime = 0;
+    const video = document.getElementById("birthday-video");
+    video.play().catch(() => {});
+  } else {
+    const msg = wrongMessages[wrongCount % wrongMessages.length];
+    wrongCount++;
+    err.textContent = msg;
+    err.classList.add("show");
+    const input = document.getElementById("pw-input");
+    input.style.borderColor = "#f08080";
+    setTimeout(() => {
+      err.classList.remove("show");
+      input.style.borderColor = "";
+    }, 2800);
+  }
+}
+
+function launchConfetti() {
+  const colors = ["#f7c9e8","#ffd6ec","#c9497a","#ffd700","#ff8ec4","#fff","#ff69b4"];
+  for (let i = 0; i < 80; i++) {
+    const el = document.createElement("div");
+    el.classList.add("particle");
+    const size = 4 + Math.random() * 8;
+    el.style.width = size + "px";
+    el.style.height = size + "px";
+    el.style.left = Math.random() * 100 + "vw";
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.animationDuration = (6 + Math.random() * 10) + "s";
+    el.style.animationDelay = (Math.random() * 6) + "s";
+    document.getElementById("particles").appendChild(el);
+  }
+}
+
+(function() {
+  const colors = ["#f7c9e8","#8a1a5e","#ffd6ec","#c9497a"];
+  for (let i = 0; i < 25; i++) {
+    const el = document.createElement("div");
+    el.classList.add("particle");
+    const size = 3 + Math.random() * 5;
+    el.style.width = size + "px";
+    el.style.height = size + "px";
+    el.style.left = Math.random() * 100 + "vw";
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.animationDuration = (12 + Math.random() * 14) + "s";
+    el.style.animationDelay = (Math.random() * 10) + "s";
+    document.getElementById("particles").appendChild(el);
+  }
+})();
+</script>
+</body>
+</html>
